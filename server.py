@@ -9,15 +9,14 @@ server.py — Claude API プロキシ兼静的ファイルサーバー
 
 import os
 import json
-import threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from anthropic import Anthropic
 
 # ── 設定 ──────────────────────────────────────
 PORT       = int(os.environ.get("PORT", 3000))
 API_KEY    = os.environ.get("ANTHROPIC_API_KEY", "")
-MODEL      = "claude-sonnet-4-6"
-MAX_TOKENS = 1024
+MODEL      = "claude-opus-4-6"   # 最高性能モデルを使用
+MAX_TOKENS = 16000
 
 # チャットボット用システムプロンプト
 SYSTEM_PROMPT = """あなたは伊藤誉貢のポートフォリオサイトの AI アシスタントです。
@@ -45,17 +44,16 @@ class Handler(SimpleHTTPRequestHandler):
     """静的ファイル配信 ＋ /api/chat エンドポイントを処理するハンドラー"""
 
     def log_message(self, fmt, *args):
-        # アクセスログを見やすくフォーマット
         print(f"  {self.address_string()} {fmt % args}")
 
+    # ── POST /api/chat ─────────────────────────
     def do_POST(self):
-        """POST /api/chat を処理する"""
         if self.path != "/api/chat":
-            self._respond(404, {"error": "Not Found"})
+            self._json(404, {"error": "Not Found"})
             return
 
         if not client:
-            self._respond(500, {"error": "ANTHROPIC_API_KEY が設定されていません"})
+            self._json(500, {"error": "ANTHROPIC_API_KEY が設定されていません"})
             return
 
         # リクエストボディを読み込む
@@ -64,58 +62,79 @@ class Handler(SimpleHTTPRequestHandler):
             body     = json.loads(self.rfile.read(length))
             messages = body.get("messages", [])
         except (json.JSONDecodeError, ValueError):
-            self._respond(400, {"error": "リクエストの形式が不正です"})
+            self._json(400, {"error": "リクエストの形式が不正です"})
             return
 
         if not messages:
-            self._respond(400, {"error": "メッセージが空です"})
+            self._json(400, {"error": "メッセージが空です"})
             return
 
-        # Claude API を呼び出す
+        # ── Claude API ストリーミング呼び出し ──
         try:
-            response = client.messages.create(
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+
+            # streaming=True でトークンを逐次送信する
+            with client.messages.stream(
                 model=MODEL,
                 max_tokens=MAX_TOKENS,
                 system=SYSTEM_PROMPT,
                 messages=messages,
-            )
-            reply = response.content[0].text
-            self._respond(200, {"content": reply})
+            ) as stream:
+                for text_chunk in stream.text_stream:
+                    # SSE フォーマット: "data: {...}\n\n"
+                    payload = json.dumps({"delta": text_chunk}, ensure_ascii=False)
+                    self.wfile.write(f"data: {payload}\n\n".encode("utf-8"))
+                    self.wfile.flush()
+
+            # 完了シグナルを送信
+            self.wfile.write(b"data: [DONE]\n\n")
+            self.wfile.flush()
+
         except Exception as e:
             print(f"  ❌ Claude API エラー: {e}")
-            self._respond(500, {"error": "AI との通信に失敗しました"})
+            # ストリーム開始前にエラーが発生した場合のみ JSON で返す
+            try:
+                err_payload = json.dumps({"error": "AI との通信に失敗しました"})
+                self.wfile.write(f"data: {err_payload}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            except Exception:
+                pass
 
-    def _respond(self, status: int, data: dict):
-        """JSON レスポンスを返す"""
-        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", len(body))
-        # CORS ヘッダー（ローカル開発用）
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.end_headers()
-        self.wfile.write(body)
-
+    # ── CORS プリフライト ──────────────────────
     def do_OPTIONS(self):
-        """CORS プリフライトリクエストに対応"""
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
 
+    # ── JSON レスポンスヘルパー ────────────────
+    def _json(self, status: int, data: dict):
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", len(body))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
 
 def main():
-    # サーバーをサイトのディレクトリから起動
+    # サイトのディレクトリから起動
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
     server = HTTPServer(("", PORT), Handler)
 
     print(f"✅  サーバー起動中: http://localhost:{PORT}")
+    print(f"🤖  モデル: {MODEL}")
     if API_KEY:
         print(f"🔑  ANTHROPIC_API_KEY: 設定済み")
     else:
-        print(f"⚠️   ANTHROPIC_API_KEY: 未設定（チャットボットは動作しません）")
+        print(f"⚠️   ANTHROPIC_API_KEY: 未設定")
         print(f"     → export ANTHROPIC_API_KEY=sk-ant-... を実行してから再起動してください")
 
     try:

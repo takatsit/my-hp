@@ -1427,7 +1427,7 @@
       return div;
     }
 
-    // メッセージ送信処理
+    // メッセージ送信処理（SSE ストリーミング対応）
     async function sendMessage() {
       const text = chatInput.value.trim();
       if (!text) return;
@@ -1443,23 +1443,55 @@
       const typingEl = showTyping();
 
       try {
-        const res  = await fetch('/api/chat', {
+        const res = await fetch('/api/chat', {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
           body:    JSON.stringify({ messages: history }),
         });
-        const data  = await res.json();
-        if (data.error) throw new Error(data.error);
 
-        const reply = data.content;
-        typingEl.className = 'chat-msg bot';
-        typingEl.textContent = reply;
-        history.push({ role: 'assistant', content: reply });
-      } catch (err) {
-        typingEl.className = 'chat-msg error';
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        // SSE ストリームをリアルタイムで読み込む
+        const reader  = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer    = '';
+        let fullReply = '';
+
+        // タイピングドットを消して空のテキストに切り替える
+        typingEl.className   = 'chat-msg bot';
+        typingEl.textContent = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop(); // 未完行をバッファに残す
+
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            const raw = line.slice(6).trim();
+            if (raw === '[DONE]') break;
+
+            try {
+              const { delta, error } = JSON.parse(raw);
+              if (error) throw new Error(error);
+              fullReply            += delta;
+              typingEl.textContent  = fullReply;
+              chatMessages.scrollTop = chatMessages.scrollHeight;
+            } catch { /* パース失敗は無視 */ }
+          }
+        }
+
+        if (fullReply) {
+          history.push({ role: 'assistant', content: fullReply });
+        }
+
+      } catch {
+        typingEl.className   = 'chat-msg error';
         typingEl.textContent = '⚠ 送信に失敗しました。server.py が起動しているか確認してください。';
-        // 失敗したメッセージを履歴から除去（リトライできるよう）
-        history.pop();
+        history.pop(); // 失敗したユーザーメッセージを履歴から除去
       }
 
       chatSend.disabled = false;
