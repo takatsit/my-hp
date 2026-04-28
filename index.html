@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>伊藤誉貢 — AI Engineer</title>
+  <style>
+    /* ── リセット・共通変数 ── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg:            #020010;
+      --surface:       #06021a;
+      --neon-cyan:     #00e5ff;
+      --neon-blue:     #4d8fff;
+      --neon-purple:   #a855f7;
+      --neon-violet:   #7c3aed;
+      --neon-green:    #00ffc8;
+      --text:          #ddd6fe;
+      --text-muted:    #7c6fa0;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── スキャンライン ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.12) 2px,
+        rgba(0,0,0,0.12) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── グリッド背景 ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(77,143,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(77,143,255,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── グローオーブ ── */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(140px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(124,58,237,0.45), transparent 65%);
+      top: -200px; left: -200px;
+    }
+    .orb-2 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,229,255,0.35), transparent 65%);
+      bottom: -150px; right: -150px;
+    }
+    .orb-3 {
+      width: 350px; height: 350px;
+      background: radial-gradient(circle, rgba(168,85,247,0.3), transparent 65%);
+      top: 40%; left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* ── セクション共通 ── */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 100px 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-title {
+      font-size: 2.8rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 12px var(--neon-cyan), 0 0 32px rgba(0,229,255,0.6), 0 0 64px rgba(0,229,255,0.3);
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    .section-subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 60px;
+    }
+
+    .section-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--neon-green);
+      text-shadow: 0 0 8px var(--neon-green);
+      margin-bottom: 12px;
+    }
+
+    /* スクロールフェードイン */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── ナビゲーション ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      backdrop-filter: blur(16px);
+      background: rgba(2,0,16,0.85);
+      border-bottom: 1px solid rgba(77,143,255,0.15);
+      height: 64px;
+      display: flex;
+      align-items: center;
+    }
+
+    .nav-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px var(--neon-cyan);
+      letter-spacing: 2px;
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.2s, text-shadow 0.2s;
+    }
+    .nav-links a:hover {
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px var(--neon-cyan);
+    }
+
+    /* ハンバーガーメニュー */
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      padding: 4px;
+      background: none;
+      border: none;
+    }
+    .hamburger span {
+      display: block;
+      width: 24px; height: 2px;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 6px var(--neon-cyan);
+      transition: all 0.3s;
+    }
+
+    /* モバイルメニュー */
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      top: 64px; left: 0; right: 0;
+      background: rgba(2,0,16,0.97);
+      border-bottom: 1px solid rgba(77,143,255,0.15);
+      padding: 24px;
+      z-index: 999;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* ── Hero（About）セクション ── */
+    #about {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding-top: 120px;
+    }
+
+    .hero-card {
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
+      text-align: center;
+      animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* アバター */
+    .avatar-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .avatar {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #4d8fff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #fff;
+      box-shadow:
+        0 0 0 3px var(--bg),
+        0 0 0 5px rgba(124,58,237,0.6),
+        0 0 30px rgba(124,58,237,0.8),
+        0 0 60px rgba(124,58,237,0.4);
+      animation: avatarPulse 3s ease-in-out infinite;
+      user-select: none;
+    }
+
+    @keyframes avatarPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px rgba(124,58,237,0.6), 0 0 30px rgba(124,58,237,0.8), 0 0 60px rgba(124,58,237,0.4);
+      }
+      50% {
+        box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px rgba(124,58,237,0.9), 0 0 50px rgba(124,58,237,1), 0 0 90px rgba(77,143,255,0.6);
+      }
+    }
+
+    /* 名前 */
+    .hero-name {
+      text-align: center;
+      font-size: 3.2rem;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px var(--neon-cyan), 0 0 20px var(--neon-cyan), 0 0 50px rgba(0,229,255,0.6);
+      margin-bottom: 10px;
+      animation: flicker 8s infinite;
+    }
+
+    @keyframes flicker {
+      0%, 93%, 95%, 97%, 100% { opacity: 1; }
+      94%, 96%                { opacity: 0.85; }
+    }
+
+    /* ロールバッジ */
+    .hero-role {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .hero-role span {
+      display: inline-block;
+      padding: 5px 18px;
+      border: 1px solid var(--neon-purple);
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--neon-purple);
+      text-shadow: 0 0 8px var(--neon-purple), 0 0 20px rgba(168,85,247,0.6);
+      box-shadow: 0 0 10px rgba(168,85,247,0.3), inset 0 0 10px rgba(168,85,247,0.05);
+    }
+
+    /* bio */
+    .hero-bio {
+      font-size: 1rem;
+      line-height: 1.9;
+      color: #a89cc8;
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    /* スキルタグ */
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 36px;
+    }
+
+    .tag {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(77,143,255,0.35);
+      background: rgba(77,143,255,0.05);
+      color: var(--neon-blue);
+      text-shadow: 0 0 6px rgba(77,143,255,0.5);
+      cursor: default;
+      transition: all 0.2s;
+    }
+    .tag:hover {
+      border-color: var(--neon-blue);
+      background: rgba(77,143,255,0.12);
+      box-shadow: 0 0 12px rgba(77,143,255,0.4);
+    }
+
+    /* ボタン */
+    .links {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-decoration: none;
+      transition: all 0.18s;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+    .btn:hover { transform: translateY(-2px); }
+
+    .btn-primary {
+      background: transparent;
+      border: 1.5px solid var(--neon-purple);
+      color: var(--neon-purple);
+      text-shadow: 0 0 8px var(--neon-purple);
+      box-shadow: 0 0 14px rgba(168,85,247,0.35), inset 0 0 10px rgba(168,85,247,0.06);
+    }
+    .btn-primary:hover {
+      background: rgba(168,85,247,0.12);
+      box-shadow: 0 0 28px rgba(168,85,247,0.7), inset 0 0 16px rgba(168,85,247,0.12);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1.5px solid rgba(0,229,255,0.35);
+      color: var(--neon-cyan);
+      text-shadow: 0 0 6px rgba(0,229,255,0.5);
+      box-shadow: 0 0 8px rgba(0,229,255,0.1);
+    }
+    .btn-ghost:hover {
+      border-color: var(--neon-cyan);
+      background: rgba(0,229,255,0.07);
+      box-shadow: 0 0 22px rgba(0,229,255,0.5);
+    }
+
+    /* ── Services セクション ── */
+    #services {
+      background: rgba(6,2,26,0.4);
+    }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+    }
+
+    .service-card {
+      background: rgba(6,2,26,0.85);
+      border: 1px solid rgba(77,143,255,0.15);
+      border-radius: 16px;
+      padding: 36px 28px;
+      backdrop-filter: blur(8px);
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    /* 上部のグラデーションライン */
+    .service-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+      box-shadow: 0 0 8px var(--neon-blue);
+    }
+    .service-card:hover {
+      border-color: rgba(77,143,255,0.4);
+      box-shadow: 0 0 30px rgba(77,143,255,0.1), 0 8px 40px rgba(0,0,0,0.4);
+      transform: translateY(-4px);
+    }
+
+    .service-icon {
+      font-size: 2rem;
+      margin-bottom: 16px;
+    }
+
+    .service-card h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--neon-cyan);
+      margin-bottom: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    .service-card p {
+      font-size: 0.87rem;
+      line-height: 1.85;
+      color: var(--text-muted);
+    }
+
+    /* ── Portfolio セクション ── */
+    .portfolio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .portfolio-card {
+      background: rgba(6,2,26,0.85);
+      border: 1px solid rgba(168,85,247,0.2);
+      border-radius: 16px;
+      padding: 32px 28px;
+      backdrop-filter: blur(8px);
+      transition: all 0.3s;
+    }
+    .portfolio-card:hover {
+      border-color: rgba(168,85,247,0.5);
+      box-shadow: 0 0 30px rgba(168,85,247,0.12), 0 8px 40px rgba(0,0,0,0.4);
+      transform: translateY(-4px);
+    }
+
+    .portfolio-card h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .portfolio-card p {
+      font-size: 0.86rem;
+      line-height: 1.8;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .portfolio-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .portfolio-tag {
+      font-size: 0.72rem;
+      padding: 3px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(168,85,247,0.4);
+      background: rgba(168,85,247,0.06);
+      color: var(--neon-purple);
+    }
+
+    .portfolio-link {
+      font-size: 0.82rem;
+      color: var(--neon-cyan);
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: text-shadow 0.2s;
+    }
+    .portfolio-link:hover { text-shadow: 0 0 8px var(--neon-cyan); }
+
+    /* ── FAQ セクション ── */
+    #faq {
+      background: rgba(6,2,26,0.4);
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .faq-item {
+      background: rgba(6,2,26,0.85);
+      border: 1px solid rgba(77,143,255,0.12);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+    .faq-item.open {
+      border-color: rgba(77,143,255,0.4);
+      box-shadow: 0 0 16px rgba(77,143,255,0.06);
+    }
+
+    .faq-q {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: left;
+      padding: 20px 24px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      transition: color 0.2s;
+      font-family: inherit;
+    }
+    .faq-q:hover { color: var(--neon-cyan); }
+    .faq-item.open .faq-q { color: var(--neon-cyan); }
+
+    .faq-icon {
+      width: 22px; height: 22px;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+      transition: transform 0.3s;
+    }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+
+    .faq-a {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s ease, padding 0.3s;
+      padding: 0 24px;
+    }
+    .faq-item.open .faq-a {
+      max-height: 300px;
+      padding: 0 24px 20px;
+    }
+
+    .faq-a p {
+      font-size: 0.88rem;
+      line-height: 1.85;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding-top: 16px;
+    }
+
+    /* ── Contact セクション ── */
+    .contact-form {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--neon-cyan);
+      margin-bottom: 8px;
+      text-shadow: 0 0 6px rgba(0,229,255,0.4);
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      background: rgba(6,2,26,0.9);
+      border: 1px solid rgba(77,143,255,0.2);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      color: var(--text);
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 12px rgba(0,229,255,0.2);
+    }
+    .form-group textarea {
+      min-height: 140px;
+      resize: vertical;
+    }
+
+    .form-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .form-submit {
+      width: 100%;
+      margin-top: 8px;
+      padding: 14px;
+      font-size: 0.95rem;
+    }
+
+    /* ── Footer ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid rgba(77,143,255,0.1);
+      padding: 64px 24px 0;
+    }
+
+    /* フッター上段：ロゴ列 ＋ リンク列群 */
+    .footer-top {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1fr;
+      gap: 48px;
+      padding-bottom: 48px;
+    }
+
+    /* 左列：ブランド */
+    .footer-brand .footer-logo {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px var(--neon-cyan);
+      letter-spacing: 2px;
+      text-decoration: none;
+      display: inline-block;
+      margin-bottom: 14px;
+    }
+
+    .footer-brand p {
+      font-size: 0.85rem;
+      line-height: 1.75;
+      color: var(--text-muted);
+      max-width: 280px;
+      margin-bottom: 24px;
+    }
+
+    /* SNS アイコン群 */
+    .footer-sns {
+      display: flex;
+      gap: 12px;
+    }
+
+    .footer-sns a {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(77,143,255,0.2);
+      background: rgba(77,143,255,0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .footer-sns a:hover {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+      box-shadow: 0 0 10px rgba(0,229,255,0.25);
+    }
+
+    /* リンク列 */
+    .footer-col h4 {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 6px rgba(0,229,255,0.4);
+      margin-bottom: 18px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .footer-col ul a {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-col ul a:hover { color: var(--neon-cyan); }
+
+    /* フッター下段：区切り線 ＋ 著作権 */
+    .footer-bottom {
+      max-width: 1100px;
+      margin: 0 auto;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding: 20px 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-copy {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      opacity: 0.6;
+      letter-spacing: 0.05em;
+    }
+
+    .footer-legal {
+      display: flex;
+      gap: 20px;
+    }
+    .footer-legal a {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      opacity: 0.6;
+      text-decoration: none;
+      transition: opacity 0.2s, color 0.2s;
+    }
+    .footer-legal a:hover {
+      opacity: 1;
+      color: var(--neon-cyan);
+    }
+
+    /* フッター レスポンシブ */
+    @media (max-width: 768px) {
+      .footer-top {
+        grid-template-columns: 1fr 1fr;
+        gap: 36px;
+      }
+      .footer-brand { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 480px) {
+      .footer-top { grid-template-columns: 1fr; }
+      .footer-bottom { justify-content: center; text-align: center; }
+      .footer-legal { justify-content: center; }
+    }
+
+    /* ── チャットボット ── */
+    #chat-widget {
+      position: fixed;
+      bottom: 28px; right: 28px;
+      z-index: 2000;
+    }
+
+    .chat-toggle {
+      width: 58px; height: 58px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--neon-violet), var(--neon-blue));
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      box-shadow: 0 0 20px rgba(124,58,237,0.55), 0 4px 20px rgba(0,0,0,0.5);
+      transition: all 0.2s;
+    }
+    .chat-toggle:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 32px rgba(124,58,237,0.8), 0 4px 24px rgba(0,0,0,0.5);
+    }
+
+    .chat-panel {
+      position: absolute;
+      bottom: 72px; right: 0;
+      width: 340px;
+      background: rgba(6,2,26,0.97);
+      border: 1px solid rgba(77,143,255,0.25);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(77,143,255,0.1), 0 20px 60px rgba(0,0,0,0.7);
+      display: none;
+      flex-direction: column;
+      backdrop-filter: blur(16px);
+    }
+    .chat-panel.open { display: flex; }
+
+    .chat-header {
+      padding: 14px 18px;
+      background: rgba(77,143,255,0.06);
+      border-bottom: 1px solid rgba(77,143,255,0.12);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-header-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--neon-green);
+      box-shadow: 0 0 6px var(--neon-green);
+      animation: blink 2s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .chat-header-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--neon-cyan);
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      max-height: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+
+    /* ボットのメッセージ */
+    .chat-msg.bot {
+      background: rgba(77,143,255,0.08);
+      border: 1px solid rgba(77,143,255,0.18);
+      color: var(--text);
+      align-self: flex-start;
+    }
+
+    /* ユーザーのメッセージ */
+    .chat-msg.user {
+      background: rgba(124,58,237,0.12);
+      border: 1px solid rgba(124,58,237,0.25);
+      color: var(--text);
+      align-self: flex-end;
+    }
+
+    .chat-input-area {
+      padding: 12px;
+      border-top: 1px solid rgba(77,143,255,0.1);
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: rgba(77,143,255,0.05);
+      border: 1px solid rgba(77,143,255,0.2);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .chat-input:focus { border-color: var(--neon-cyan); }
+
+    .chat-send {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--neon-violet), var(--neon-blue));
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      transition: opacity 0.2s;
+      color: #fff;
+    }
+    .chat-send:hover { opacity: 0.85; }
+    .chat-send:disabled { opacity: 0.4; cursor: default; }
+
+    /* ── レスポンシブ ── */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .hamburger { display: flex; }
+
+      section { padding: 80px 20px; }
+
+      .hero-card { padding: 40px 28px; }
+    }
+
+    @media (max-width: 480px) {
+      .hero-name { font-size: 2.2rem; }
+      .section-title { font-size: 1.9rem; }
+      .services-grid,
+      .portfolio-grid { grid-template-columns: 1fr; }
+      .chat-panel { width: 300px; }
+      #chat-widget { bottom: 20px; right: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背景装飾オーブ -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- ── ナビゲーション ── -->
+  <nav>
+    <div class="nav-inner">
+      <a href="#about" class="nav-logo">ITO.dev</a>
+      <ul class="nav-links">
+        <li><a href="#about">About</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#portfolio">Portfolio</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+      <button class="hamburger" id="hamburger" aria-label="メニューを開く">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- モバイルメニュー -->
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="#about">About</a>
+    <a href="#services">Services</a>
+    <a href="#portfolio">Portfolio</a>
+    <a href="#faq">FAQ</a>
+    <a href="#contact">Contact</a>
+  </div>
+
+  <!-- ── Hero（About）セクション ── -->
+  <section id="about">
+    <div class="container">
+      <div class="hero-card">
+        <div class="avatar-wrap">
+          <div class="avatar">伊</div>
+        </div>
+
+        <h1 class="hero-name">伊藤 誉貢</h1>
+        <p class="hero-role"><span>AI Engineer</span></p>
+
+        <p class="hero-bio">
+          機械学習・生成 AI の研究から本番システムの設計・実装まで幅広く担う AI エンジニア。技術で「面白い」と「役に立つ」を同時に実現することを信条としています。
+        </p>
+
+        <p class="section-label">// Skills</p>
+        <div class="tags">
+          <span class="tag">Python</span>
+          <span class="tag">LLM</span>
+          <span class="tag">RAG</span>
+          <span class="tag">PyTorch</span>
+          <span class="tag">FastAPI</span>
+          <span class="tag">Docker</span>
+          <span class="tag">AWS</span>
+          <span class="tag">MLOps</span>
+          <span class="tag">Prompt Engineering</span>
+        </div>
+
+        <div class="links">
+          <a href="#contact" class="btn btn-primary">✉ Contact</a>
+          <a href="https://github.com/" class="btn btn-ghost" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://twitter.com/" class="btn btn-ghost" target="_blank" rel="noopener">X / Twitter</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Services セクション ── -->
+  <section id="services">
+    <div class="container">
+      <div class="fade-in">
+        <p class="section-label">// Services</p>
+        <h2 class="section-title">提供サービス</h2>
+        <p class="section-subtitle">AI 技術を活用したソリューションをワンストップで提供します</p>
+      </div>
+
+      <div class="services-grid">
+        <div class="service-card fade-in">
+          <div class="service-icon">🤖</div>
+          <h3>AI コンサルティング</h3>
+          <p>LLM・RAG・AI システム構築に関する戦略立案から技術選定・PoC 開発まで幅広く支援。ビジネス課題に最適な AI ソリューションを提案します。</p>
+        </div>
+        <div class="service-card fade-in">
+          <div class="service-icon">⚙️</div>
+          <h3>AI システム開発</h3>
+          <p>チャットボット・文書検索・分析システムなど、生産環境での運用を想定した堅牢な AI アプリケーションを設計・実装します。</p>
+        </div>
+        <div class="service-card fade-in">
+          <div class="service-icon">🔬</div>
+          <h3>LLM ファインチューニング / RAG</h3>
+          <p>自社データに合わせたモデルカスタマイズや、社内ドキュメントを活用した高精度検索システムを構築します。</p>
+        </div>
+        <div class="service-card fade-in">
+          <div class="service-icon">🚀</div>
+          <h3>MLOps・本番展開支援</h3>
+          <p>モデルの CI/CD パイプライン構築から AWS / Docker を活用した本番環境への展開・監視体制の整備まで対応します。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Portfolio セクション ── -->
+  <section id="portfolio">
+    <div class="container">
+      <div class="fade-in">
+        <p class="section-label">// Portfolio</p>
+        <h2 class="section-title">実績・ポートフォリオ</h2>
+        <p class="section-subtitle">これまでに手がけた主なプロジェクトをご紹介します</p>
+      </div>
+
+      <div class="portfolio-grid">
+        <div class="portfolio-card fade-in">
+          <h3>社内ドキュメント RAG 検索システム</h3>
+          <p>数千件の社内マニュアルを対象にした RAG ベースの検索エンジン。回答精度 85% 以上を達成し、問い合わせ対応時間を 60% 削減。</p>
+          <div class="portfolio-tags">
+            <span class="portfolio-tag">Python</span>
+            <span class="portfolio-tag">RAG</span>
+            <span class="portfolio-tag">FastAPI</span>
+            <span class="portfolio-tag">AWS</span>
+          </div>
+          <a href="#" class="portfolio-link">詳細を見る →</a>
+        </div>
+
+        <div class="portfolio-card fade-in">
+          <h3>カスタマーサポート AI チャットボット</h3>
+          <p>Claude API を活用した問い合わせ自動応答システム。FAQ 学習と人間へのエスカレーション機能を実装し、一次解決率 70% を実現。</p>
+          <div class="portfolio-tags">
+            <span class="portfolio-tag">LLM</span>
+            <span class="portfolio-tag">Claude API</span>
+            <span class="portfolio-tag">Node.js</span>
+            <span class="portfolio-tag">Docker</span>
+          </div>
+          <a href="#" class="portfolio-link">詳細を見る →</a>
+        </div>
+
+        <div class="portfolio-card fade-in">
+          <h3>MLOps パイプライン構築</h3>
+          <p>PyTorch モデルの学習・評価・デプロイを自動化する CI/CD パイプラインを AWS 上に構築。モデルの本番リリースサイクルを 2 週間から 2 日に短縮。</p>
+          <div class="portfolio-tags">
+            <span class="portfolio-tag">MLOps</span>
+            <span class="portfolio-tag">PyTorch</span>
+            <span class="portfolio-tag">AWS</span>
+            <span class="portfolio-tag">GitHub Actions</span>
+          </div>
+          <a href="#" class="portfolio-link">詳細を見る →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FAQ セクション ── -->
+  <section id="faq">
+    <div class="container">
+      <div class="fade-in">
+        <p class="section-label">// FAQ</p>
+        <h2 class="section-title">よくある質問</h2>
+        <p class="section-subtitle">お問い合わせ前にご確認ください</p>
+      </div>
+
+      <div class="faq-list fade-in">
+        <div class="faq-item">
+          <button class="faq-q">
+            どんな案件を受け付けていますか？
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            <p>AI コンサルティング・LLM / RAG システム開発・MLOps 構築・AI 活用戦略の立案など、AI 全般に関わる案件を承っています。業種・規模を問わずご相談ください。</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q">
+            費用の目安はありますか？
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            <p>案件の規模・内容によって異なるため、まずはお問い合わせフォームよりご連絡ください。要件をヒアリングのうえ、お見積もりをご提示します。スポット相談から長期契約まで柔軟に対応します。</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q">
+            対応可能な LLM・AI モデルは？
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            <p>Claude（Anthropic）・GPT-4o（OpenAI）・Gemini（Google）・オープンソースモデル（LLaMA・Qwen など）に対応しています。要件に応じて最適なモデルをご提案します。</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q">
+            プロジェクトの進め方を教えてください
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            <p>①要件ヒアリング → ②提案・お見積もり → ③PoC（概念実証） → ④本番開発 → ⑤リリース・運用支援 の流れが基本です。PoC フェーズで費用対効果を確認してから本開発に進むことも可能です。</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q">
+            情報の守秘義務はありますか？
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            <p>はい。ご要望に応じて NDA（秘密保持契約）を締結したうえでプロジェクトを進めます。お客様の機密情報は厳重に管理し、第三者への開示は一切行いません。</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q">
+            リモートでの対応は可能ですか？
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            <p>基本的にフルリモートで対応しています。オンラインミーティング（Zoom・Google Meet など）を活用し、全国どこからでもご依頼いただけます。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Contact セクション ── -->
+  <section id="contact">
+    <div class="container">
+      <div class="fade-in">
+        <p class="section-label">// Contact</p>
+        <h2 class="section-title">お問い合わせ</h2>
+        <p class="section-subtitle">お気軽にご連絡ください。2 営業日以内にご返信します</p>
+      </div>
+
+      <form class="contact-form fade-in" id="contact-form">
+        <div class="form-group">
+          <label for="name">お名前</label>
+          <input type="text" id="name" name="name" placeholder="山田 太郎" required />
+        </div>
+        <div class="form-group">
+          <label for="email">メールアドレス</label>
+          <input type="email" id="email" name="email" placeholder="example@company.com" required />
+        </div>
+        <div class="form-group">
+          <label for="message">メッセージ</label>
+          <textarea id="message" name="message" placeholder="ご相談内容をご記入ください..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary form-submit">送信する ✉</button>
+        <p class="form-note">※ 現在、フォームの送信先を設定中です。お急ぎの方は直接メールでご連絡ください。</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ── Footer ── -->
+  <footer>
+    <!-- 上段：ブランド ＋ リンク列 -->
+    <div class="footer-top">
+
+      <!-- 左列：ロゴ・説明・SNS -->
+      <div class="footer-brand">
+        <a href="#about" class="footer-logo">ITO.dev</a>
+        <p>AI エンジニア 伊藤誉貢のポートフォリオサイト。LLM・RAG・MLOps など AI 技術を活用したソリューションを提供しています。</p>
+        <div class="footer-sns">
+          <a href="https://github.com/" target="_blank" rel="noopener" aria-label="GitHub">
+            <!-- GitHub アイコン（SVG） -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.741 0 .267.18.579.688.481C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/>
+            </svg>
+          </a>
+          <a href="https://twitter.com/" target="_blank" rel="noopener" aria-label="X / Twitter">
+            <!-- X アイコン（SVG） -->
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z"/>
+            </svg>
+          </a>
+          <a href="mailto:contact@example.com" aria-label="メール">
+            <!-- メールアイコン（SVG） -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2"/>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- 中列：ナビゲーション -->
+      <div class="footer-col">
+        <h4>Navigation</h4>
+        <ul>
+          <li><a href="#about">About</a></li>
+          <li><a href="#services">Services</a></li>
+          <li><a href="#portfolio">Portfolio</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </div>
+
+      <!-- 右列：サービス -->
+      <div class="footer-col">
+        <h4>Services</h4>
+        <ul>
+          <li><a href="#services">AI コンサルティング</a></li>
+          <li><a href="#services">AI システム開発</a></li>
+          <li><a href="#services">LLM / RAG 構築</a></li>
+          <li><a href="#services">MLOps 支援</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 下段：著作権 ＋ リーガルリンク -->
+    <div class="footer-bottom">
+      <p class="footer-copy">© 2026 伊藤誉貢 · All rights reserved.</p>
+      <div class="footer-legal">
+        <a href="#">プライバシーポリシー</a>
+        <a href="#">利用規約</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── チャットボットウィジェット ── -->
+  <div id="chat-widget">
+    <div class="chat-panel" id="chat-panel">
+      <div class="chat-header">
+        <div class="chat-header-dot"></div>
+        <span class="chat-header-title">AI アシスタント</span>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <!-- 初期ウェルカムメッセージ -->
+        <div class="chat-msg bot">こんにちは！伊藤誉貢のサイトへようこそ。ご質問があればお気軽にどうぞ。</div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" class="chat-input" id="chat-input" placeholder="メッセージを入力..." />
+        <button class="chat-send" id="chat-send" aria-label="送信">➤</button>
+      </div>
+    </div>
+    <button class="chat-toggle" id="chat-toggle" aria-label="チャットを開く">💬</button>
+  </div>
+
+  <script>
+    /* ── ハンバーガーメニュー ── */
+    const hamburger  = document.getElementById('hamburger');
+    const mobileMenu = document.getElementById('mobile-menu');
+
+    hamburger.addEventListener('click', () => {
+      mobileMenu.classList.toggle('open');
+    });
+    // リンククリックでメニューを閉じる
+    mobileMenu.querySelectorAll('a').forEach(a => {
+      a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+    });
+
+    /* ── スクロールフェードイン（IntersectionObserver） ── */
+    const fadeEls = document.querySelectorAll('.fade-in');
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            e.target.classList.add('visible');
+            io.unobserve(e.target);
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
+    fadeEls.forEach(el => io.observe(el));
+
+    /* ── FAQ アコーディオン ── */
+    document.querySelectorAll('.faq-q').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item   = btn.closest('.faq-item');
+        const isOpen = item.classList.contains('open');
+        // 他の項目をすべて閉じる
+        document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
+        if (!isOpen) item.classList.add('open');
+      });
+    });
+
+    /* ── チャットボット ── */
+    const chatToggle   = document.getElementById('chat-toggle');
+    const chatPanel    = document.getElementById('chat-panel');
+    const chatInput    = document.getElementById('chat-input');
+    const chatSend     = document.getElementById('chat-send');
+    const chatMessages = document.getElementById('chat-messages');
+
+    // パネルの開閉トグル
+    chatToggle.addEventListener('click', () => {
+      chatPanel.classList.toggle('open');
+      if (chatPanel.classList.contains('open')) chatInput.focus();
+    });
+
+    // Claude API との会話履歴
+    const history = [];
+
+    // メッセージを画面に追加する関数
+    function appendMsg(text, role) {
+      const div = document.createElement('div');
+      div.className = `chat-msg ${role}`;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return div;
+    }
+
+    // メッセージ送信処理
+    async function sendMessage() {
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      chatInput.value = '';
+      chatSend.disabled = true;
+      appendMsg(text, 'user');
+      history.push({ role: 'user', content: text });
+
+      // ローディング表示
+      const loading = appendMsg('…', 'bot');
+
+      try {
+        const res  = await fetch('/api/chat', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ messages: history }),
+        });
+        const data  = await res.json();
+        const reply = data.content || 'エラーが発生しました。';
+        loading.textContent = reply;
+        history.push({ role: 'assistant', content: reply });
+      } catch {
+        loading.textContent = 'サーバーへの接続に失敗しました。';
+      }
+
+      chatSend.disabled = false;
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatSend.addEventListener('click', sendMessage);
+    chatInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    /* ── お問い合わせフォーム（送信先設定待ち） ── */
+    document.getElementById('contact-form').addEventListener('submit', e => {
+      e.preventDefault();
+      alert('メッセージを受け付けました。近日中にご連絡いたします。\n（※ 現在送信先設定中のため、実際には送信されていません）');
+    });
+  </script>
+</body>
+</html>
