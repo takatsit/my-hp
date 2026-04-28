@@ -1,0 +1,9 @@
+# 環境変数ファイル（APIキーを含むため Git に含めない）
+.env
+
+# Python キャッシュ
+__pycache__/
+*.pyc
+
+# Node.js
+node_modules/

@@ -3,14 +3,32 @@
 server.py — Claude API プロキシ兼静的ファイルサーバー
 
 使い方:
-  ANTHROPIC_API_KEY=sk-ant-... python3 server.py
+  .env ファイルに ANTHROPIC_API_KEY を設定してから起動する
+  → python3 server.py
   → http://localhost:3000 でサイトを開く
 """
 
 import os
 import json
+from pathlib import Path
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from anthropic import Anthropic
+
+# ── .env ファイルを読み込む ────────────────────
+def load_env(path: str = ".env"):
+    """シンプルな .env ローダー（python-dotenv 不要）"""
+    env_path = Path(path)
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        # 環境変数が未設定の場合のみ .env の値を使う
+        os.environ.setdefault(key.strip(), value.strip())
+
+load_env()
 
 # ── 設定 ──────────────────────────────────────
 PORT       = int(os.environ.get("PORT", 3000))
