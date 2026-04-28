@@ -933,6 +933,59 @@
     .chat-send:hover { opacity: 0.85; }
     .chat-send:disabled { opacity: 0.4; cursor: default; }
 
+    /* チャットパネルのスライドアップアニメーション */
+    @keyframes chatSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .chat-panel.open { animation: chatSlideUp 0.22s ease; }
+
+    /* 閉じるボタン */
+    .chat-close {
+      margin-left: auto;
+      width: 24px; height: 24px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .chat-close:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+
+    /* タイピングインジケーター（3点ドット） */
+    .typing-dots {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 0;
+    }
+    .typing-dots span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--neon-blue);
+      animation: dotBounce 1.2s infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes dotBounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+      40%           { transform: scale(1);   opacity: 1; }
+    }
+
+    /* エラーメッセージ */
+    .chat-msg.error {
+      background: rgba(239,68,68,0.08);
+      border-color: rgba(239,68,68,0.25);
+      color: #fca5a5;
+      font-size: 0.8rem;
+    }
+
     /* ── レスポンシブ ── */
     @media (max-width: 768px) {
       .nav-links { display: none; }
@@ -1279,6 +1332,7 @@
       <div class="chat-header">
         <div class="chat-header-dot"></div>
         <span class="chat-header-title">AI アシスタント</span>
+        <button class="chat-close" id="chat-close" aria-label="閉じる">✕</button>
       </div>
       <div class="chat-messages" id="chat-messages">
         <!-- 初期ウェルカムメッセージ -->
@@ -1334,24 +1388,40 @@
     /* ── チャットボット ── */
     const chatToggle   = document.getElementById('chat-toggle');
     const chatPanel    = document.getElementById('chat-panel');
+    const chatClose    = document.getElementById('chat-close');
     const chatInput    = document.getElementById('chat-input');
     const chatSend     = document.getElementById('chat-send');
     const chatMessages = document.getElementById('chat-messages');
 
-    // パネルの開閉トグル
+    // パネルを開く
     chatToggle.addEventListener('click', () => {
       chatPanel.classList.toggle('open');
       if (chatPanel.classList.contains('open')) chatInput.focus();
     });
 
+    // パネルを閉じる（✕ ボタン）
+    chatClose.addEventListener('click', () => {
+      chatPanel.classList.remove('open');
+    });
+
     // Claude API との会話履歴
     const history = [];
 
-    // メッセージを画面に追加する関数
+    // テキストメッセージを追加する関数
     function appendMsg(text, role) {
       const div = document.createElement('div');
       div.className = `chat-msg ${role}`;
       div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return div;
+    }
+
+    // タイピングインジケーターを表示する関数
+    function showTyping() {
+      const div = document.createElement('div');
+      div.className = 'chat-msg bot';
+      div.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
       chatMessages.appendChild(div);
       chatMessages.scrollTop = chatMessages.scrollHeight;
       return div;
@@ -1364,11 +1434,13 @@
 
       chatInput.value = '';
       chatSend.disabled = true;
+      chatInput.focus();
+
       appendMsg(text, 'user');
       history.push({ role: 'user', content: text });
 
-      // ローディング表示
-      const loading = appendMsg('…', 'bot');
+      // タイピングアニメーション表示
+      const typingEl = showTyping();
 
       try {
         const res  = await fetch('/api/chat', {
@@ -1377,14 +1449,21 @@
           body:    JSON.stringify({ messages: history }),
         });
         const data  = await res.json();
-        const reply = data.content || 'エラーが発生しました。';
-        loading.textContent = reply;
+        if (data.error) throw new Error(data.error);
+
+        const reply = data.content;
+        typingEl.className = 'chat-msg bot';
+        typingEl.textContent = reply;
         history.push({ role: 'assistant', content: reply });
-      } catch {
-        loading.textContent = 'サーバーへの接続に失敗しました。';
+      } catch (err) {
+        typingEl.className = 'chat-msg error';
+        typingEl.textContent = '⚠ 送信に失敗しました。server.py が起動しているか確認してください。';
+        // 失敗したメッセージを履歴から除去（リトライできるよう）
+        history.pop();
       }
 
       chatSend.disabled = false;
+      chatInput.focus();
       chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
