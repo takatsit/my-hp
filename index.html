@@ -886,6 +886,7 @@
       border: 1px solid rgba(77,143,255,0.18);
       color: var(--text);
       align-self: flex-start;
+      white-space: pre-wrap; /* 改行・空白をそのまま表示 */
     }
 
     /* ユーザーのメッセージ */
@@ -1443,7 +1444,11 @@
       const typingEl = showTyping();
 
       try {
-        const res = await fetch('/api/chat', {
+        // file:// で直接開いた場合も localhost:3000 に接続する
+        const apiUrl = location.protocol === 'file:'
+          ? 'http://localhost:3000/api/chat'
+          : '/api/chat';
+        const res = await fetch(apiUrl, {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
           body:    JSON.stringify({ messages: history }),
@@ -1488,9 +1493,10 @@
           history.push({ role: 'assistant', content: fullReply });
         }
 
-      } catch {
+      } catch (err) {
+        console.error('チャットエラー:', err);
         typingEl.className   = 'chat-msg error';
-        typingEl.textContent = '⚠ 送信に失敗しました。server.py が起動しているか確認してください。';
+        typingEl.textContent = `⚠ エラー: ${err?.message || err}`;
         history.pop(); // 失敗したユーザーメッセージを履歴から除去
       }
 
